@@ -1,0 +1,1 @@
+ALTER TABLE public.alunos DROP COLUMN IF EXISTS guardian_cpf;

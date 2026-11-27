@@ -1,0 +1,1 @@
+ALTER FUNCTION public.delete_own_user() SET search_path = public, auth;

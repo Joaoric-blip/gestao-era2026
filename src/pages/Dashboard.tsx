@@ -31,9 +31,9 @@ export default function Dashboard() {
   const margem = totalFaturamento > 0 ? (totalResultado / totalFaturamento) * 100 : 0;
   const health = getHealthIndicator(margem);
 
-  const totalReserva5 = data.cashFlow.reduce((s, m) => s + calcReserva5(m), 0);
-  const totalReserva7 = data.cashFlow.reduce((s, m) => s + calcReserva7(m), 0);
-  const totalReserva10 = data.canteen.reduce((s, c) => s + calcCanteenReserva(c), 0);
+  const totalReserva5 = data.cashFlow.reduce((s, m) => s + calcReserva5(m, data.reserva5Percent ?? 5), 0);
+  const totalReserva7 = data.cashFlow.reduce((s, m) => s + calcReserva7(m, data.reserva7Percent ?? 7), 0);
+  const totalReserva10 = data.canteen.reduce((s, c) => s + calcCanteenReserva(c, data.reserva10Percent ?? 10), 0);
   const totalReservas = (data.saldoInicialReservas ?? 0) + totalReserva5 + totalReserva7 + totalReserva10;
 
   const barData = MONTHS.map((m, i) => ({
@@ -48,9 +48,9 @@ export default function Dashboard() {
   }));
 
   const pieData = [
-    { name: 'Escola 5%', value: totalReserva5 },
-    { name: 'Dezembro 7%', value: totalReserva7 },
-    { name: 'Cantina 10%', value: totalReserva10 },
+    { name: `Escola ${data.reserva5Percent ?? 5}%`, value: totalReserva5 },
+    { name: `Dezembro ${data.reserva7Percent ?? 7}%`, value: totalReserva7 },
+    { name: `Cantina ${data.reserva10Percent ?? 10}%`, value: totalReserva10 },
   ].filter(d => d.value > 0);
 
   const PIE_COLORS = ['hsl(213, 45%, 39%)', 'hsl(145, 63%, 49%)', 'hsl(24, 75%, 52%)'];

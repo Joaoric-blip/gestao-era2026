@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 
 export default function Canteen() {
   const { data, updateData } = useFinancial();
+  const reserva10Percent = data.reserva10Percent ?? 10;
 
   const updateMonth = (i: number, field: keyof CanteenData, val: number) => {
     updateData(prev => {
@@ -40,7 +41,7 @@ export default function Canteen() {
       entradas: acc.entradas + c.entradas,
       saidas: acc.saidas + c.saidas,
       lucro: acc.lucro + calcCanteenLucro(c),
-      reserva: acc.reserva + calcCanteenReserva(c),
+      reserva: acc.reserva + calcCanteenReserva(c, reserva10Percent),
     }),
     { entradas: 0, saidas: 0, lucro: 0, reserva: 0 }
   );
@@ -53,7 +54,7 @@ export default function Canteen() {
       Saídas: c.saidas,
       Lucro: calcCanteenLucro(c),
       'Margem %': calcCanteenMargem(c).toFixed(1) + '%',
-      'Reserva 10%': calcCanteenReserva(c),
+      'Reserva 10%': calcCanteenReserva(c, reserva10Percent),
     }));
     exportToExcel(rows, 'Cantina', 'cantina-2026.xlsx');
     toast.success('Exportado com sucesso!');
@@ -108,7 +109,7 @@ export default function Canteen() {
                     <td className={`px-2 py-2 text-sm ${margem >= 20 ? 'text-success' : margem >= 10 ? 'text-warning' : 'text-destructive'}`}>
                       {c.entradas > 0 ? formatPercent(margem) : '-'}
                     </td>
-                    <td className="px-2 py-2 text-sm text-muted-foreground">{formatCurrency(calcCanteenReserva(c))}</td>
+                    <td className="px-2 py-2 text-sm text-muted-foreground">{formatCurrency(calcCanteenReserva(c, reserva10Percent))}</td>
                     <td className="px-1 py-1">
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => resetMonth(i)}>
                         <RotateCcw className="h-3 w-3" />

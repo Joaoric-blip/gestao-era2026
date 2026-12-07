@@ -22,6 +22,9 @@ export interface FinancialStore {
   salaryProposal: SalaryProposal;
   salaryActual: SalaryActual;
   proLaborePercent: number;
+  reserva5Percent: number;
+  reserva7Percent: number;
+  reserva10Percent: number;
   saldoInicialReservas: number;
 }
 
@@ -41,6 +44,9 @@ export function createDefaultData(year: number): FinancialStore {
     salaryProposal: { professora: 600, joao: 450, luany: 450 },
     salaryActual: { professora: 600, joao: 450, luany: 450 },
     proLaborePercent: 10,
+    reserva5Percent: 5,
+    reserva7Percent: 7,
+    reserva10Percent: 10,
     saldoInicialReservas: 0,
   };
 }
@@ -85,6 +91,9 @@ export function createEmptyData(year: number): FinancialStore {
     salaryProposal: {},
     salaryActual: {},
     proLaborePercent: 10,
+    reserva5Percent: 5,
+    reserva7Percent: 7,
+    reserva10Percent: 10,
     saldoInicialReservas: 0,
   };
 }
@@ -96,9 +105,12 @@ export function createNextYearData(currentData: FinancialStore): FinancialStore 
     salaryProposal: { ...(currentData.salaryProposal || {}) },
     salaryActual: { ...(currentData.salaryActual || {}) },
     proLaborePercent: currentData.proLaborePercent ?? 10,
+    reserva5Percent: currentData.reserva5Percent ?? 5,
+    reserva7Percent: currentData.reserva7Percent ?? 7,
+    reserva10Percent: currentData.reserva10Percent ?? 10,
     saldoInicialReservas: (currentData.saldoInicialReservas ?? 0)
-      + currentData.cashFlow.reduce((sum, month) => sum + calcReserva5(month) + calcReserva7(month), 0)
-      + currentData.canteen.reduce((sum, month) => sum + calcCanteenReserva(month), 0),
+      + currentData.cashFlow.reduce((sum, month) => sum + calcReserva5(month, currentData.reserva5Percent ?? 5) + calcReserva7(month, currentData.reserva7Percent ?? 7), 0)
+      + currentData.canteen.reduce((sum, month) => sum + calcCanteenReserva(month, currentData.reserva10Percent ?? 10), 0),
   };
 }
 
@@ -107,16 +119,16 @@ export function calcResultado(m: MonthlyData) {
   return m.faturamento - m.despesasFixas - m.despesasVariaveis;
 }
 
-export function calcReserva5(m: MonthlyData) {
-  return m.faturamento * 0.05;
+export function calcReserva5(m: MonthlyData, percent = 5) {
+  return m.faturamento * (percent / 100);
 }
 
-export function calcReserva7(m: MonthlyData) {
-  return m.faturamento * 0.07;
+export function calcReserva7(m: MonthlyData, percent = 7) {
+  return m.faturamento * (percent / 100);
 }
 
-export function calcSaldo(m: MonthlyData) {
-  return calcResultado(m) - calcReserva5(m) - calcReserva7(m);
+export function calcSaldo(m: MonthlyData, reserva5Percent = 5, reserva7Percent = 7) {
+  return calcResultado(m) - calcReserva5(m, reserva5Percent) - calcReserva7(m, reserva7Percent);
 }
 
 export function calcCanteenLucro(c: CanteenData) {
@@ -127,9 +139,9 @@ export function calcCanteenMargem(c: CanteenData) {
   return c.entradas > 0 ? (calcCanteenLucro(c) / c.entradas) * 100 : 0;
 }
 
-export function calcCanteenReserva(c: CanteenData) {
+export function calcCanteenReserva(c: CanteenData, percent = 10) {
   const lucro = calcCanteenLucro(c);
-  return lucro > 0 ? lucro * 0.1 : 0;
+  return lucro > 0 ? lucro * (percent / 100) : 0;
 }
 
 export function formatCurrency(value: number): string {

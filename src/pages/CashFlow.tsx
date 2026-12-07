@@ -23,6 +23,8 @@ export default function CashFlow() {
   const { data, year, updateData } = useFinancial();
 
   const proLaborePercent = data.proLaborePercent ?? 10;
+  const reserva5Percent = data.reserva5Percent ?? 5;
+  const reserva7Percent = data.reserva7Percent ?? 7;
 
   const updateMonth = (i: number, field: keyof MonthlyData, val: number) => {
     updateData(prev => {
@@ -54,9 +56,9 @@ export default function CashFlow() {
       despesasFixas: acc.despesasFixas + m.despesasFixas,
       despesasVariaveis: acc.despesasVariaveis + m.despesasVariaveis,
       resultado: acc.resultado + calcResultado(m),
-      reserva5: acc.reserva5 + calcReserva5(m),
-      reserva7: acc.reserva7 + calcReserva7(m),
-      saldo: acc.saldo + calcSaldo(m),
+      reserva5: acc.reserva5 + calcReserva5(m, reserva5Percent),
+      reserva7: acc.reserva7 + calcReserva7(m, reserva7Percent),
+      saldo: acc.saldo + calcSaldo(m, reserva5Percent, reserva7Percent),
     }),
     { faturamento: 0, despesasFixas: 0, despesasVariaveis: 0, resultado: 0, reserva5: 0, reserva7: 0, saldo: 0 }
   );
@@ -70,9 +72,9 @@ export default function CashFlow() {
       'Despesas Fixas': m.despesasFixas,
       'Despesas Variáveis': m.despesasVariaveis,
       Resultado: calcResultado(m),
-      'Reserva 5%': calcReserva5(m),
-      'Reserva 7%': calcReserva7(m),
-      Saldo: calcSaldo(m),
+      'Reserva 5%': calcReserva5(m, reserva5Percent),
+      'Reserva 7%': calcReserva7(m, reserva7Percent),
+      Saldo: calcSaldo(m, reserva5Percent, reserva7Percent),
       'Pró-Labore': calcProLabore(calcResultado(m), proLaborePercent),
     }));
     exportToExcel(rows, 'Fluxo de Caixa', `fluxo-caixa-${year}.xlsx`);
@@ -127,8 +129,8 @@ export default function CashFlow() {
                 <HeaderCell tip="Aluguel, salários, etc">DESP. FIXAS</HeaderCell>
                 <HeaderCell tip="Materiais, manutenção, etc">DESP. VARIÁVEIS</HeaderCell>
                 <HeaderCell tip="Faturamento - Despesas">RESULTADO</HeaderCell>
-                <HeaderCell tip="5% do faturamento para reserva da escola">RESERVA 5%</HeaderCell>
-                <HeaderCell tip="7% do faturamento para 13º/dezembro">RESERVA 7%</HeaderCell>
+                <HeaderCell tip="Percentual do faturamento para reserva da escola">RESERVA {reserva5Percent}%</HeaderCell>
+                <HeaderCell tip="Percentual do faturamento para 13º/dezembro">RESERVA {reserva7Percent}%</HeaderCell>
                 <HeaderCell tip="Resultado - Reservas">SALDO</HeaderCell>
                 <HeaderCell tip="Resetar dados do mês">AÇÃO</HeaderCell>
               </tr>
@@ -159,9 +161,9 @@ export default function CashFlow() {
                       <CurrencyInput value={m.despesasVariaveis} onChange={v => updateMonth(i, 'despesasVariaveis', v)} tooltip="Despesas Variáveis" />
                     </td>
                     <td className="px-2 py-2"><ValueCell value={resultado} /></td>
-                    <td className="px-2 py-2 text-sm text-muted-foreground">{formatCurrency(calcReserva5(m))}</td>
-                    <td className="px-2 py-2 text-sm text-muted-foreground">{formatCurrency(calcReserva7(m))}</td>
-                    <td className="px-2 py-2"><ValueCell value={calcSaldo(m)} /></td>
+                    <td className="px-2 py-2 text-sm text-muted-foreground">{formatCurrency(calcReserva5(m, reserva5Percent))}</td>
+                    <td className="px-2 py-2 text-sm text-muted-foreground">{formatCurrency(calcReserva7(m, reserva7Percent))}</td>
+                    <td className="px-2 py-2"><ValueCell value={calcSaldo(m, reserva5Percent, reserva7Percent)} /></td>
                     <td className="px-1 py-1">
                       <Tooltip>
                         <TooltipTrigger asChild>

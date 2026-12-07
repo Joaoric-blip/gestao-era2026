@@ -50,12 +50,13 @@ export function useEmployees() {
   }, [ensureSupabase]);
 
   const fetchEmployees = useCallback(async () => {
+    if (!user?.id) return;
     const client = getClient();
     if (!client) return;
     const { data, error } = await client
       .from('funcionarios')
       .select('*')
-      .eq('user_id', user?.id)
+      .eq('user_id', user.id)
       .order('created_at', { ascending: true });
 
     if (error) {
@@ -87,7 +88,7 @@ export function useEmployees() {
 
     const { error } = await client.from('funcionarios').insert({ nome: normalized, user_id: user?.id });
     if (error) {
-      toast.error('Erro ao adicionar funcionário.');
+      toast.error(`Erro ao adicionar funcionário: ${error.message}`);
       return false;
     }
 
@@ -97,11 +98,21 @@ export function useEmployees() {
   }, [employees, fetchEmployees, getClient, user?.id]);
 
   const updateEmployee = useCallback(async (id: string, name: string): Promise<boolean> => {
-    const client = getClient();
-    if (!client) return false;
     const normalized = name.trim();
     if (!normalized) {
       toast.error('Informe o nome do funcionário.');
+      return false;
+    }
+
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+      setEmployees(prev => prev.map(employee => employee.id === id ? { ...employee, name: normalized } : employee));
+      toast.success('Funcionário atualizado.');
+      return true;
+    }
+
+    const client = getClient();
+    if (!client || !user?.id) {
+      toast.error('Não foi possível atualizar: sessão do usuário indisponível.');
       return false;
     }
 
@@ -114,36 +125,53 @@ export function useEmployees() {
     const { error } = await client
       .from('funcionarios')
       .update({ nome: normalized, updated_at: new Date().toISOString() })
-      .eq('id', id);
+      .eq('id', id)
+      .eq('user_id', user.id);
 
     if (error) {
-      toast.error('Erro ao atualizar funcionário.');
+      toast.error(`Erro ao atualizar funcionário: ${error.message}`);
       return false;
     }
 
     await fetchEmployees();
     toast.success('Funcionário atualizado.');
     return true;
-  }, [employees, fetchEmployees, getClient]);
+  }, [employees, fetchEmployees, getClient, user?.id]);
 
   const deleteEmployee = useCallback(async (id: string): Promise<boolean> => {
-    const client = getClient();
-    if (!client) return false;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+      setEmployees(prev => prev.filter(employee => employee.id !== id));
+      toast.success('Funcionário excluído.');
+      return true;
+    }
 
-    const { error } = await client
+    const client = getClient();
+    if (!client || !user?.id) {
+      toast.error('Não foi possível excluir: sessão do usuário indisponível.');
+      return false;
+    }
+
+    const { data: deleted, error } = await client
       .from('funcionarios')
       .delete()
-      .eq('id', id);
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .select('id');
 
     if (error) {
-      toast.error('Erro ao excluir funcionário.');
+      toast.error(`Erro ao excluir funcionário: ${error.message}`);
+      return false;
+    }
+
+    if (!deleted?.length) {
+      toast.error('Funcionário não encontrado ou sem permissão para excluir.');
       return false;
     }
 
     await fetchEmployees();
     toast.success('Funcionário excluído.');
     return true;
-  }, [fetchEmployees, getClient]);
+  }, [fetchEmployees, getClient, user?.id]);
 
   const clearEmployees = useCallback(async (): Promise<boolean> => {
     const client = getClient();

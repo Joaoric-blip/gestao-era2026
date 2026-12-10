@@ -52,6 +52,18 @@ export function getClassTuitionKey(classGroupId: string, subGroup?: string): str
   return subGroup ? `${classGroupId}-${subGroup}` : classGroupId;
 }
 
+export function getClassReference(entryId: string): { classGroupId: string; subGroup?: string } {
+  const classGroup = CLASS_GROUPS.find(group => group.id === entryId);
+  if (classGroup) return { classGroupId: classGroup.id };
+
+  for (const group of CLASS_GROUPS) {
+    const subGroup = group.subGroups?.find(sub => `${group.id}-${sub.id}` === entryId);
+    if (subGroup) return { classGroupId: group.id, subGroup: subGroup.id };
+  }
+
+  return { classGroupId: entryId };
+}
+
 export interface MonthlySnapshot {
   month: string; // YYYY-MM
   totalActive: number;

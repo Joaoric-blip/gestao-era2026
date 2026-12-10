@@ -36,7 +36,8 @@ export function ClassSection({ classGroupId, subGroup, students, onViewStudent }
       );
 
   const count = activeStudents.length;
-  const tuition = tuitionConfig[getClassTuitionKey(classGroupId, subGroup)]?.tuition ?? 0;
+  const tuitionConfigForClass = tuitionConfig[getClassTuitionKey(classGroupId, subGroup)] ?? { tuition: 0, courseMonths: 12 };
+  const tuition = tuitionConfigForClass.tuition;
 
   const handleRemove = (id: string) => {
     inactivateStudent(id, 'Removido da lista');

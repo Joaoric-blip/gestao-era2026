@@ -13,7 +13,7 @@ import {
   formatPercent,
   getHealthIndicator,
 } from '@/lib/financial-data';
-import { GOAL_DISPLAY_ENTRIES, countActiveByGoalEntry, getOccupancyStatus, CLASS_GROUPS, getClassTuitionKey, getClassGroupLabel } from '@/lib/student-data';
+import { GOAL_DISPLAY_ENTRIES, countActiveByGoalEntry, getClassReference, getClassTuitionKey } from '@/lib/student-data';
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
@@ -72,7 +72,7 @@ export default function Dashboard() {
   }));
 
   const tuitionSummary = GOAL_DISPLAY_ENTRIES.map(entry => {
-    const [classGroupId, subGroup] = entry.id.includes('-') ? entry.id.split('-', 2) : [entry.id, undefined];
+    const { classGroupId, subGroup } = getClassReference(entry.id);
     const config = tuitionConfig[getClassTuitionKey(classGroupId, subGroup)] || { tuition: 0, courseMonths: 12 };
     const activeStudents = students.filter(student => student.active && student.classGroupId === classGroupId && (!subGroup || student.subGroup === subGroup)).length;
     return { label: entry.label, tuition: config.tuition, activeStudents, monthlyRevenue: config.tuition * activeStudents };

@@ -1,5 +1,5 @@
 import { useStudents } from '@/hooks/useStudents';
-import { GOAL_DISPLAY_ENTRIES, countActiveByGoalEntry, getOccupancyStatus, CLASS_GROUPS, getClassTuitionKey } from '@/lib/student-data';
+import { GOAL_DISPLAY_ENTRIES, countActiveByGoalEntry, getOccupancyStatus, getClassReference, getClassTuitionKey } from '@/lib/student-data';
 import { CurrencyInput } from '@/components/CurrencyInput';
 import { formatCurrency } from '@/lib/financial-data';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -87,30 +87,30 @@ export function GoalsPanel() {
           <CardTitle className="text-sm">💰 Mensalidades por Turma</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {GOAL_DISPLAY_ENTRIES.map(entry => {
-            const [classGroupId, subGroup] = entry.id.includes('-') ? entry.id.split('-', 2) : [entry.id, undefined];
-            const config = tuitionConfig[getClassTuitionKey(classGroupId, subGroup)] || { tuition: 0, courseMonths: 12 };
-            const classGroup = CLASS_GROUPS.find(group => group.id === classGroupId);
-            return (
-              <div key={entry.id} className="space-y-1.5 rounded-md border p-2">
-                <p className="truncate text-xs font-semibold" style={{ color: `hsl(${entry.colorHsl})` }}>{entry.label}</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <p className="mb-1 text-[10px] text-muted-foreground">Mensalidade (R$)</p>
-                    <CurrencyInput value={config.tuition} onChange={value => setTuition(getClassTuitionKey(classGroupId, subGroup), value, config.courseMonths)} />
-                  </div>
-                  <div>
-                    <p className="mb-1 text-[10px] text-muted-foreground">Meses do curso</p>
-                    <Input type="number" min={1} max={60} value={config.courseMonths} onChange={event => setTuition(getClassTuitionKey(classGroupId, subGroup), config.tuition, Number(event.target.value) || 12)} className="h-8 text-sm" />
-                  </div>
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">Total do ano</span>
-                  <span className="font-semibold text-primary">{formatCurrency(config.tuition * config.courseMonths)}</span>
-                </div>
-              </div>
-            );
-          })}
+           {GOAL_DISPLAY_ENTRIES.map(entry => {
+             const { classGroupId, subGroup } = getClassReference(entry.id);
+             const tuitionKey = getClassTuitionKey(classGroupId, subGroup);
+             const config = tuitionConfig[tuitionKey] || { tuition: 0, courseMonths: 12 };
+             return (
+               <div key={entry.id} className="space-y-1.5 rounded-md border p-2">
+                 <p className="truncate text-xs font-semibold" style={{ color: `hsl(${entry.colorHsl})` }}>{entry.label}</p>
+                 <div className="grid grid-cols-2 gap-2">
+                   <div>
+                     <p className="mb-1 text-[10px] text-muted-foreground">Valor da Mensalidade (R$)</p>
+                     <CurrencyInput value={config.tuition} onChange={value => setTuition(tuitionKey, value, config.courseMonths)} />
+                   </div>
+                   <div>
+                     <p className="mb-1 text-[10px] text-muted-foreground">Meses do curso</p>
+                     <Input type="number" min={1} max={60} value={config.courseMonths} onChange={event => setTuition(tuitionKey, config.tuition, Number(event.target.value) || 12)} className="h-8 text-sm" />
+                   </div>
+                 </div>
+                 <div className="flex items-center justify-between text-xs">
+                   <span className="text-muted-foreground">Valor Total do Ano</span>
+                   <span className="font-semibold text-primary">{formatCurrency(config.tuition * config.courseMonths)}</span>
+                 </div>
+               </div>
+             );
+           })}
         </CardContent>
       </Card>
 

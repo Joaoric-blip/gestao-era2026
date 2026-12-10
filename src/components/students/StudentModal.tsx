@@ -43,8 +43,10 @@ export function StudentModal({ student, open, onClose }: Props) {
   if (!student) return null;
 
   const current = editing && form ? form : student;
+  const tuitionKey = getClassTuitionKey(current.classGroupId, current.subGroup);
+  const tuitionConfigForStudent = tuitionConfig[tuitionKey] ?? { tuition: 0, courseMonths: 12 };
   const monthsPaid = monthsPaidByStudent[current.id] ?? current.monthsPaid ?? 0;
-  const tuition = tuitionConfig[getClassTuitionKey(current.classGroupId, current.subGroup)]?.tuition ?? 0;
+  const tuition = tuitionConfigForStudent.tuition;
   const receivedInYear = tuition * monthsPaid;
 
   const startEdit = () => { setForm({ ...student }); setEditing(true); };
@@ -154,7 +156,7 @@ export function StudentModal({ student, open, onClose }: Props) {
                    <Input
                      type="number"
                      min={0}
-                     max={12}
+                      max={tuitionConfigForStudent.courseMonths}
                       value={monthsPaid}
                       onChange={e => setMonthsPaid(current.id, Number(e.target.value) || 0)}
                      className="h-8 text-sm"

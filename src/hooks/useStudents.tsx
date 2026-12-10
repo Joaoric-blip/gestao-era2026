@@ -323,7 +323,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
   const setMonthsPaid = useCallback((studentId: string, months: number) => {
     setMonthsPaidByStudent(prev => ({
       ...prev,
-      [studentId]: Math.max(0, Math.min(12, Math.round(months) || 0)),
+      [studentId]: Math.max(0, Math.min(60, Math.round(months) || 0)),
     }));
   }, []);
 

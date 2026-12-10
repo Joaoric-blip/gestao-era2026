@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Student, getClassGroupLabel, formatPhone } from '@/lib/student-data';
+import { Student, getClassGroupLabel, formatPhone, getClassTuitionKey } from '@/lib/student-data';
 import { useStudents } from '@/hooks/useStudents';
+import { formatCurrency } from '@/lib/financial-data';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
@@ -17,7 +18,7 @@ interface Props {
 }
 
 export function StudentModal({ student, open, onClose }: Props) {
-  const { updateStudent, inactivateStudent, reactivateStudent } = useStudents();
+  const { updateStudent, inactivateStudent, reactivateStudent, tuitionConfig, monthsPaidByStudent, setMonthsPaid } = useStudents();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<Student | null>(null);
   const [reason, setReason] = useState('');
@@ -42,6 +43,9 @@ export function StudentModal({ student, open, onClose }: Props) {
   if (!student) return null;
 
   const current = editing && form ? form : student;
+  const monthsPaid = monthsPaidByStudent[current.id] ?? current.monthsPaid ?? 0;
+  const tuition = tuitionConfig[getClassTuitionKey(current.classGroupId, current.subGroup)]?.tuition ?? 0;
+  const receivedInYear = tuition * monthsPaid;
 
   const startEdit = () => { setForm({ ...student }); setEditing(true); };
   const cancelEdit = () => { setEditing(false); setForm(null); };
@@ -137,8 +141,37 @@ export function StudentModal({ student, open, onClose }: Props) {
             </div>
           </section>
 
-          {/* Responsável */}
-          <section>
+           <section className="rounded-md border border-primary/20 bg-primary/5 p-3">
+             <h4 className="text-xs font-semibold text-muted-foreground uppercase mb-2">Mensalidade</h4>
+             <div className="grid grid-cols-2 gap-3">
+               <div>
+                 <Label className="text-xs">Valor da Mensalidade</Label>
+                 <p className="text-sm font-semibold text-primary">{formatCurrency(tuition)}</p>
+               </div>
+               <div>
+                 <Label className="text-xs">Meses pagos no ano</Label>
+                 {editing ? (
+                   <Input
+                     type="number"
+                     min={0}
+                     max={12}
+                      value={monthsPaid}
+                      onChange={e => setMonthsPaid(current.id, Number(e.target.value) || 0)}
+                     className="h-8 text-sm"
+                   />
+                 ) : (
+                    <p className="text-sm font-medium">{monthsPaid}</p>
+                 )}
+               </div>
+               <div className="col-span-2">
+                 <Label className="text-xs">Valor recebido no ano</Label>
+                 <p className="text-sm font-semibold text-success">{formatCurrency(receivedInYear)}</p>
+               </div>
+             </div>
+           </section>
+
+           {/* Responsável */}
+           <section>
             <h4 className="text-xs font-semibold text-muted-foreground uppercase mb-2">Responsável</h4>
             <div className="grid grid-cols-2 gap-3">
               <div>

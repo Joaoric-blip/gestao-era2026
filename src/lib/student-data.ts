@@ -9,6 +9,7 @@ export interface Student {
   active: boolean;
   inactivationDate?: string;
   inactivationReason?: string;
+  monthsPaid: number;
   guardian: {
     name: string;
     
@@ -24,11 +25,31 @@ export interface ClassGroup {
   colorHsl: string; // HSL values for CSS var
   defaultMeta: number;
   icon: string;
+  tuition: number;
+  courseMonths: number;
   subGroups?: { id: string; name: string; schedule: string }[];
 }
 
 export interface GoalConfig {
   [classGroupId: string]: number;
+}
+
+export interface ClassTuitionConfig {
+  tuition: number;
+  courseMonths: number;
+}
+
+export type TuitionConfig = Record<string, ClassTuitionConfig>;
+
+export function getDefaultTuitionConfig(): TuitionConfig {
+  return Object.fromEntries(CLASS_GROUPS.map(group => [group.id, {
+    tuition: group.tuition,
+    courseMonths: group.courseMonths,
+  }]));
+}
+
+export function getClassTuitionKey(classGroupId: string, subGroup?: string): string {
+  return subGroup ? `${classGroupId}-${subGroup}` : classGroupId;
 }
 
 export interface MonthlySnapshot {
@@ -52,6 +73,8 @@ export const CLASS_GROUPS: ClassGroup[] = [
     colorHsl: '45 93% 47%',
     defaultMeta: 10,
     icon: '☀️',
+    tuition: 0,
+    courseMonths: 12,
   },
   {
     id: 'maternal-pre1',
@@ -60,6 +83,8 @@ export const CLASS_GROUPS: ClassGroup[] = [
     colorHsl: '283 39% 53%',
     defaultMeta: 10,
     icon: '🧒',
+    tuition: 0,
+    courseMonths: 12,
   },
   {
     id: 'pre2',
@@ -68,6 +93,8 @@ export const CLASS_GROUPS: ClassGroup[] = [
     colorHsl: '204 70% 53%',
     defaultMeta: 10,
     icon: '📚',
+    tuition: 0,
+    courseMonths: 12,
   },
   {
     id: 'alfabetizacao',
@@ -76,6 +103,8 @@ export const CLASS_GROUPS: ClassGroup[] = [
     colorHsl: '145 63% 49%',
     defaultMeta: 10,
     icon: '✏️',
+    tuition: 0,
+    courseMonths: 12,
   },
   {
     id: 'fundamental1',
@@ -84,6 +113,8 @@ export const CLASS_GROUPS: ClassGroup[] = [
     colorHsl: '24 75% 52%',
     defaultMeta: 24,
     icon: '🎓',
+    tuition: 0,
+    courseMonths: 12,
     subGroups: [
       { id: 'turma1', name: 'Turma 1', schedule: '15:30 às 17h' },
       { id: 'turma2', name: 'Turma 2', schedule: '17h às 19h' },
@@ -131,6 +162,7 @@ function makeStudent(
     name,
     classGroupId,
     subGroup,
+    monthsPaid: 0,
     birthDate: '',
     enrollmentDate: '2026-02-01',
     observations: '',

@@ -27,8 +27,9 @@ export function StudentForm({ classGroupId, defaultSubGroup }: Props) {
     const success = await addStudent({
       name: name.trim(),
       classGroupId,
-      subGroup: hasSubGroups ? subGroup : undefined,
-      birthDate: '',
+       subGroup: hasSubGroups ? subGroup : undefined,
+       monthsPaid: 0,
+       birthDate: '',
       enrollmentDate: new Date().toISOString().split('T')[0],
       observations: '',
       active: true,

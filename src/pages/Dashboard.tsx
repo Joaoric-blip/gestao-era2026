@@ -13,7 +13,7 @@ import {
   formatPercent,
   getHealthIndicator,
 } from '@/lib/financial-data';
-import { GOAL_DISPLAY_ENTRIES, countActiveByGoalEntry, getOccupancyStatus } from '@/lib/student-data';
+import { GOAL_DISPLAY_ENTRIES, countActiveByGoalEntry, getOccupancyStatus, CLASS_GROUPS, getClassTuitionKey, getClassGroupLabel } from '@/lib/student-data';
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
@@ -22,7 +22,7 @@ import { Users, Target, TrendingUp, UserX } from 'lucide-react';
 
 export default function Dashboard() {
   const { data } = useFinancial();
-  const { students, goals, snapshots } = useStudents();
+  const { students, goals, tuitionConfig, snapshots } = useStudents();
 
   // Financial calculations
   const totalFaturamento = data.cashFlow.reduce((s, m) => s + m.faturamento, 0);
@@ -70,6 +70,13 @@ export default function Dashboard() {
     Atual: countActiveByGoalEntry(students, e.id),
     Meta: goals[e.id] || e.defaultMeta,
   }));
+
+  const tuitionSummary = GOAL_DISPLAY_ENTRIES.map(entry => {
+    const [classGroupId, subGroup] = entry.id.includes('-') ? entry.id.split('-', 2) : [entry.id, undefined];
+    const config = tuitionConfig[getClassTuitionKey(classGroupId, subGroup)] || { tuition: 0, courseMonths: 12 };
+    const activeStudents = students.filter(student => student.active && student.classGroupId === classGroupId && (!subGroup || student.subGroup === subGroup)).length;
+    return { label: entry.label, tuition: config.tuition, activeStudents, monthlyRevenue: config.tuition * activeStudents };
+  });
 
   // Recent enrollments
   const recentEnrollments = [...students]
@@ -239,6 +246,34 @@ export default function Dashboard() {
           </Card>
         )}
       </div>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm">💰 Resumo de Mensalidades por Turma</CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b text-xs text-muted-foreground">
+                <th className="px-2 py-2 font-semibold">Turma</th>
+                <th className="px-2 py-2 font-semibold">Mensalidade</th>
+                <th className="px-2 py-2 font-semibold">Alunos ativos</th>
+                <th className="px-2 py-2 text-right font-semibold">Receita potencial mensal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tuitionSummary.map(summary => (
+                <tr key={summary.label} className="border-b last:border-0">
+                  <td className="px-2 py-2 font-medium">{summary.label}</td>
+                  <td className="px-2 py-2 text-primary">{formatCurrency(summary.tuition)}</td>
+                  <td className="px-2 py-2">{summary.activeStudents}</td>
+                  <td className="px-2 py-2 text-right font-semibold text-success">{formatCurrency(summary.monthlyRevenue)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
 
       {/* Recent enrollments */}
       {recentEnrollments.length > 0 && (

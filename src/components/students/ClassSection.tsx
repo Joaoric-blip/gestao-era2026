@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Student, CLASS_GROUPS } from '@/lib/student-data';
+import { Student, CLASS_GROUPS, getClassTuitionKey } from '@/lib/student-data';
 import { useStudents } from '@/hooks/useStudents';
+import { formatCurrency } from '@/lib/financial-data';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StudentCard } from './StudentCard';
 import { StudentForm } from './StudentForm';
@@ -16,7 +17,7 @@ interface Props {
 }
 
 export function ClassSection({ classGroupId, subGroup, students, onViewStudent }: Props) {
-  const { inactivateStudent, removeStudent } = useStudents();
+  const { inactivateStudent, removeStudent, tuitionConfig } = useStudents();
   const [sortAZ, setSortAZ] = useState<'none' | 'asc' | 'desc'>('none');
   const cg = CLASS_GROUPS.find(c => c.id === classGroupId);
   if (!cg) return null;
@@ -35,6 +36,7 @@ export function ClassSection({ classGroupId, subGroup, students, onViewStudent }
       );
 
   const count = activeStudents.length;
+  const tuition = tuitionConfig[getClassTuitionKey(classGroupId, subGroup)]?.tuition ?? 0;
 
   const handleRemove = (id: string) => {
     inactivateStudent(id, 'Removido da lista');
@@ -56,6 +58,7 @@ export function ClassSection({ classGroupId, subGroup, students, onViewStudent }
             <span>{cg.icon}</span>
             <span className="break-words [overflow-wrap:anywhere]">{label}</span>
             <span className="text-xs font-normal text-muted-foreground">({schedule})</span>
+            <span className="text-xs font-normal text-primary">{formatCurrency(tuition)}/mês</span>
           </CardTitle>
           <span
             className="self-start rounded-full px-2 py-0.5 text-xs font-semibold sm:self-auto"
@@ -70,7 +73,7 @@ export function ClassSection({ classGroupId, subGroup, students, onViewStudent }
         <StudentForm classGroupId={classGroupId} defaultSubGroup={subGroup} />
 
         <div className="hidden items-center rounded-md bg-primary/10 px-2 py-1.5 text-xs font-semibold text-primary md:flex">
-          <div className="grid flex-1 grid-cols-3 gap-2">
+          <div className="grid flex-1 grid-cols-4 gap-2">
             <span className="flex items-center gap-1">
               ALUNO
               <Tooltip>
@@ -90,7 +93,8 @@ export function ClassSection({ classGroupId, subGroup, students, onViewStudent }
               )}
             </span>
             <span>RESPONSÁVEL</span>
-            <span>WHATSAPP</span>
+              <span>WHATSAPP</span>
+              <span>MENSALIDADE</span>
           </div>
           <span className="ml-2 w-20" />
         </div>

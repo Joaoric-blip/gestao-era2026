@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import {
-  Student, GoalConfig, MonthlySnapshot, CLASS_GROUPS,
-  getDefaultGoals,
+  Student, GoalConfig, MonthlySnapshot, CLASS_GROUPS, TuitionConfig,
+  getDefaultGoals, getDefaultTuitionConfig, getClassTuitionKey,
 } from '@/lib/student-data';
 import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,6 +10,8 @@ import { toast } from 'sonner';
 interface StudentContextType {
   students: Student[];
   goals: GoalConfig;
+  tuitionConfig: TuitionConfig;
+  monthsPaidByStudent: Record<string, number>;
   snapshots: MonthlySnapshot[];
   addStudent: (student: Omit<Student, 'id'>) => Promise<boolean>;
   updateStudent: (id: string, updates: Partial<Student>) => Promise<void>;
@@ -17,6 +19,8 @@ interface StudentContextType {
   reactivateStudent: (id: string) => Promise<void>;
   removeStudent: (id: string) => Promise<void>;
   setGoal: (entryId: string, value: number) => void;
+  setTuition: (entryId: string, tuition: number, courseMonths: number) => void;
+  setMonthsPaid: (studentId: string, months: number) => void;
   exportData: () => string;
   importData: (json: string) => Promise<boolean>;
   clearStudentData: () => Promise<boolean>;
@@ -26,6 +30,8 @@ const STORAGE_KEY = 'era-alunos-2026-v2';
 
 interface LocalStore {
   goals: GoalConfig;
+  tuitionConfig: TuitionConfig;
+  monthsPaidByStudent: Record<string, number>;
   snapshots: MonthlySnapshot[];
 }
 
@@ -55,7 +61,7 @@ function loadLocalStore(): LocalStore {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw) as LocalStore;
   } catch { /* ignore */ }
-  return { goals: getDefaultGoals(), snapshots: [] };
+  return { goals: getDefaultGoals(), tuitionConfig: getDefaultTuitionConfig(), monthsPaidByStudent: {}, snapshots: [] };
 }
 
 function saveLocalStore(store: LocalStore) {
@@ -68,6 +74,7 @@ function mapRowToStudent(row: AlunoRow): Student {
     name: row.nome_aluno || row.nome || '',
     classGroupId: normalizeClassGroupId(row.modalidade),
     subGroup: row.sub_group || undefined,
+    monthsPaid: 0,
     birthDate: row.birth_date || '',
     enrollmentDate: row.enrollment_date || '',
     observations: row.observations || '',
@@ -123,6 +130,7 @@ function buildUpdatePayload(updates: Partial<Student>): Partial<AlunoRow> {
   }
   if (updates.classGroupId !== undefined) payload.modalidade = updates.classGroupId;
   if (updates.subGroup !== undefined) payload.sub_group = updates.subGroup || null;
+
   if (updates.birthDate !== undefined) payload.birth_date = updates.birthDate || null;
   if (updates.enrollmentDate !== undefined) payload.enrollment_date = updates.enrollmentDate || null;
   if (updates.observations !== undefined) payload.observations = updates.observations || null;
@@ -149,6 +157,8 @@ const StudentContext = createContext<StudentContextType | null>(null);
 export function StudentProvider({ children }: { children: React.ReactNode }) {
   const [students, setStudents] = useState<Student[]>([]);
   const [goals, setGoalsState] = useState<GoalConfig>(() => loadLocalStore().goals);
+  const [tuitionConfig, setTuitionConfigState] = useState<TuitionConfig>(() => loadLocalStore().tuitionConfig || getDefaultTuitionConfig());
+  const [monthsPaidByStudent, setMonthsPaidByStudent] = useState<Record<string, number>>(() => loadLocalStore().monthsPaidByStudent || {});
   const [snapshots, setSnapshotsState] = useState<MonthlySnapshot[]>(() => loadLocalStore().snapshots);
   const { user } = useAuth();
   const warnedMissingSupabase = useRef(false);
@@ -167,7 +177,7 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     return supabase as NonNullable<typeof supabase>;
   }, [ensureSupabase]);
 
-  useEffect(() => { saveLocalStore({ goals, snapshots }); }, [goals, snapshots]);
+  useEffect(() => { saveLocalStore({ goals, tuitionConfig, monthsPaidByStudent, snapshots }); }, [goals, tuitionConfig, monthsPaidByStudent, snapshots]);
 
   const fetchStudents = useCallback(async () => {
     const client = getClient();
@@ -300,9 +310,26 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     setGoalsState(prev => ({ ...prev, [entryId]: value }));
   }, []);
 
+  const setTuition = useCallback((entryId: string, tuition: number, courseMonths: number) => {
+    setTuitionConfigState(prev => ({
+      ...prev,
+      [entryId]: {
+        tuition: Math.max(0, Math.round(tuition * 100) / 100),
+        courseMonths: Math.max(1, Math.min(60, Math.round(courseMonths) || 12)),
+      },
+    }));
+  }, []);
+
+  const setMonthsPaid = useCallback((studentId: string, months: number) => {
+    setMonthsPaidByStudent(prev => ({
+      ...prev,
+      [studentId]: Math.max(0, Math.min(12, Math.round(months) || 0)),
+    }));
+  }, []);
+
   const exportData = useCallback((): string => {
-    return JSON.stringify({ students, goals, snapshots }, null, 2);
-  }, [students, goals, snapshots]);
+    return JSON.stringify({ students, goals, tuitionConfig, monthsPaidByStudent, snapshots }, null, 2);
+  }, [students, goals, tuitionConfig, monthsPaidByStudent, snapshots]);
 
   const clearStudentData = useCallback(async (): Promise<boolean> => {
     const client = getClient();
@@ -343,8 +370,10 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
       const { error: insertError } = await client.from('alunos').insert(rows);
       if (insertError) throw insertError;
 
-      if (data.goals) setGoalsState(data.goals);
-      if (Array.isArray(data.snapshots)) setSnapshotsState(data.snapshots);
+       if (data.goals) setGoalsState(data.goals);
+       if (data.tuitionConfig) setTuitionConfigState(data.tuitionConfig);
+       if (data.monthsPaidByStudent) setMonthsPaidByStudent(data.monthsPaidByStudent);
+       if (Array.isArray(data.snapshots)) setSnapshotsState(data.snapshots);
       await fetchStudents();
       toast.success(`Restauração concluída: ${normalizedStudents.length} alunos carregados.`);
       return true;
@@ -357,9 +386,9 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <StudentContext.Provider value={{
-      students, goals, snapshots,
-      addStudent, updateStudent, inactivateStudent, reactivateStudent, removeStudent,
-      setGoal, exportData, importData, clearStudentData,
+       students, goals, tuitionConfig, monthsPaidByStudent, snapshots,
+       addStudent, updateStudent, inactivateStudent, reactivateStudent, removeStudent,
+       setGoal, setTuition, setMonthsPaid, exportData, importData, clearStudentData,
     }}>
       {children}
     </StudentContext.Provider>

@@ -1,4 +1,6 @@
-import { Student, CLASS_GROUPS, getClassGroupLabel } from '@/lib/student-data';
+import { Student, CLASS_GROUPS, getClassGroupLabel, getClassTuitionKey } from '@/lib/student-data';
+import { useStudents } from '@/hooks/useStudents';
+import { formatCurrency } from '@/lib/financial-data';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -17,7 +19,9 @@ interface Props {
 }
 
 export function StudentCard({ student, onView, onRemove, onDelete, compact }: Props) {
+  const { tuitionConfig } = useStudents();
   const cg = CLASS_GROUPS.find(c => c.id === student.classGroupId);
+  const tuition = tuitionConfig[getClassTuitionKey(student.classGroupId, student.subGroup)]?.tuition ?? 0;
   const borderColor = cg ? `hsl(${cg.colorHsl})` : undefined;
 
   const whatsappLink = student.guardian.whatsapp
@@ -57,7 +61,7 @@ export function StudentCard({ student, onView, onRemove, onDelete, compact }: Pr
     return (
       <div className="group rounded-md border border-transparent p-4 transition-colors hover:bg-muted/50 max-[480px]:p-3">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 md:grid-cols-3 md:gap-2">
+          <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 md:grid-cols-4 md:gap-2">
             <button
               onClick={() => onView(student)}
               className="text-left text-sm font-medium text-foreground transition-colors hover:text-primary max-[480px]:text-[0.9375rem] [overflow-wrap:anywhere] [word-break:break-word] md:truncate"
@@ -71,10 +75,15 @@ export function StudentCard({ student, onView, onRemove, onDelete, compact }: Pr
               {student.guardian.name || '—'}
             </span>
 
-            <span className="text-xs text-muted-foreground break-all md:truncate">
-              <span className="mb-0.5 block text-[0.625rem] uppercase tracking-wide text-muted-foreground/80 md:hidden">WhatsApp</span>
-              {student.guardian.whatsapp || '—'}
-            </span>
+             <span className="text-xs text-muted-foreground break-all md:truncate">
+               <span className="mb-0.5 block text-[0.625rem] uppercase tracking-wide text-muted-foreground/80 md:hidden">WhatsApp</span>
+               {student.guardian.whatsapp || '—'}
+             </span>
+
+             <span className="text-xs font-medium text-primary md:truncate">
+               <span className="mb-0.5 block text-[0.625rem] uppercase tracking-wide text-muted-foreground/80 md:hidden">Mensalidade</span>
+               {formatCurrency(tuition)}
+             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 transition-opacity md:ml-2 md:gap-1 md:opacity-0 md:group-hover:opacity-100">
